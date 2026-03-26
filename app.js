@@ -1,4 +1,4 @@
-// ===================== ERL FULL SYSTEM + DRAG DROP =====================
+// ===================== ERL ORIGINAL SYSTEM (FIXED) =====================
 
 // ===== HASH =====
 async function hashPassword(password) {
@@ -9,10 +9,12 @@ async function hashPassword(password) {
     .join('');
 }
 
+// ===== SPECIALIZATION =====
+const SPECIALIZATIONS = ["AI", "ROS", "Embedded", "Electronics", "Python", "Arduino"];
+
 // ===== ELEMENTS =====
 const loginScreen = document.getElementById("login-screen");
 const appShell = document.getElementById("app-shell");
-const mainContent = document.getElementById("main-content");
 
 // Login
 const loginEmail = document.getElementById("login-email");
@@ -25,11 +27,12 @@ const signupName = document.getElementById("signup-name");
 const signupEmail = document.getElementById("signup-email");
 const signupPassword = document.getElementById("signup-password");
 const signupConfirm = document.getElementById("signup-confirm");
+const signupSpec = document.getElementById("signup-spec");
 const btnSignup = document.getElementById("btn-signup");
 const signupError = document.getElementById("signup-error");
 const signupSuccess = document.getElementById("signup-success");
 
-// Toggle
+// ===== TOGGLE =====
 document.getElementById("show-signup").onclick = () => {
   document.getElementById("login-form").classList.add("hidden");
   document.getElementById("signup-form").classList.remove("hidden");
@@ -40,7 +43,7 @@ document.getElementById("show-login").onclick = () => {
   document.getElementById("login-form").classList.remove("hidden");
 };
 
-// Logout
+// ===== LOGOUT =====
 document.getElementById("btn-logout").onclick = () => {
   localStorage.removeItem("currentUser");
   location.reload();
@@ -49,33 +52,46 @@ document.getElementById("btn-logout").onclick = () => {
 // ===== INIT =====
 async function init() {
   let users = JSON.parse(localStorage.getItem("users") || "[]");
-  let tasks = JSON.parse(localStorage.getItem("tasks") || "[]");
 
+  // Create admin if none
   if (users.length === 0) {
     const pass = await hashPassword("admin123");
-    users = [
-      { name: "Admin", email: "admin@erl.com", password: pass, role: "admin", xp: 100 }
-    ];
+    users.push({
+      name: "Admin",
+      email: "admin@erl.com",
+      password: pass,
+      role: "admin",
+      specialization: "Core",
+      xp: 100
+    });
     localStorage.setItem("users", JSON.stringify(users));
   }
 
-  if (tasks.length === 0) {
-    tasks = [
-      { id: 1, title: "Arduino Basics", status: "todo" },
-      { id: 2, title: "Line Follower Robot", status: "progress" },
-      { id: 3, title: "ROS Intro", status: "done" }
-    ];
-    localStorage.setItem("tasks", JSON.stringify(tasks));
+  // Populate specialization dropdown
+  if (signupSpec && signupSpec.options.length <= 1) {
+    SPECIALIZATIONS.forEach(spec => {
+      const opt = document.createElement("option");
+      opt.value = spec;
+      opt.textContent = spec;
+      signupSpec.appendChild(opt);
+    });
   }
 }
 
 // ===== LOGIN =====
-btnLogin.onclick = async () => {
-  const email = loginEmail.value;
-  const pass = loginPassword.value;
+btnLogin.addEventListener("click", async () => {
+  loginError.textContent = "";
+
+  const email = loginEmail.value.trim();
+  const password = loginPassword.value.trim();
+
+  if (!email || !password) {
+    loginError.textContent = "Enter credentials";
+    return;
+  }
 
   const users = JSON.parse(localStorage.getItem("users"));
-  const hashed = await hashPassword(pass);
+  const hashed = await hashPassword(password);
 
   const user = users.find(u => u.email === email && u.password === hashed);
 
@@ -85,17 +101,26 @@ btnLogin.onclick = async () => {
   }
 
   localStorage.setItem("currentUser", JSON.stringify(user));
-  loadApp(user);
-};
+  showApp(user);
+});
 
 // ===== SIGNUP =====
-btnSignup.onclick = async () => {
-  const name = signupName.value;
-  const email = signupEmail.value;
-  const pass = signupPassword.value;
-  const confirm = signupConfirm.value;
+btnSignup.addEventListener("click", async () => {
+  signupError.textContent = "";
+  signupSuccess.textContent = "";
 
-  if (pass !== confirm) {
+  const name = signupName.value.trim();
+  const email = signupEmail.value.trim();
+  const password = signupPassword.value;
+  const confirm = signupConfirm.value;
+  const spec = signupSpec.value;
+
+  if (!name || !email || !password || !confirm || !spec) {
+    signupError.textContent = "Fill all fields";
+    return;
+  }
+
+  if (password !== confirm) {
     signupError.textContent = "Passwords mismatch";
     return;
   }
@@ -107,141 +132,79 @@ btnSignup.onclick = async () => {
     return;
   }
 
-  const hashed = await hashPassword(pass);
+  const hashed = await hashPassword(password);
 
-  users.push({ name, email, password: hashed, role: "student", xp: 0 });
+  users.push({
+    name,
+    email,
+    password: hashed,
+    role: "student",
+    specialization: spec,
+    xp: 0
+  });
 
   localStorage.setItem("users", JSON.stringify(users));
 
   signupSuccess.textContent = "Account created";
-};
 
-// ===== LOAD APP =====
-function loadApp(user) {
+  setTimeout(() => {
+    document.getElementById("signup-form").classList.add("hidden");
+    document.getElementById("login-form").classList.remove("hidden");
+  }, 800);
+});
+
+// ===== SHOW APP =====
+function showApp(user) {
   loginScreen.classList.add("hidden");
   appShell.classList.remove("hidden");
 
   document.getElementById("topbar-name").textContent = user.name;
-  document.getElementById("topbar-role").textContent = user.role;
+  document.getElementById("topbar-role").textContent =
+    user.role + (user.specialization ? " • " + user.specialization : "");
 
-  renderDashboard(user);
-}
-
-// ===== DASHBOARD =====
-function renderDashboard(user) {
-  mainContent.innerHTML = `
-    <h2>Dashboard</h2>
-    ${renderKanban()}
-    ${user.role === "admin" ? renderAdmin() : ""}
-    ${renderLeaderboard()}
-  `;
-}
-
-// ===== KANBAN =====
-function renderKanban() {
-  const tasks = JSON.parse(localStorage.getItem("tasks"));
-
-  return `
-  <div class="kanban">
-    ${col("Not Started", tasks.filter(t => t.status === "todo"), "todo")}
-    ${col("In Progress", tasks.filter(t => t.status === "progress"), "progress")}
-    ${col("Done", tasks.filter(t => t.status === "done"), "done")}
-  </div>`;
-}
-
-function col(title, tasks, status) {
-  return `
-  <div class="kanban-col">
-    <div class="kanban-col-header">${title}</div>
-    <div class="kanban-col-body"
-         ondragover="allowDrop(event)"
-         ondrop="dropTask(event, '${status}')">
-      ${tasks.map(card).join("")}
-    </div>
-  </div>`;
-}
-
-function card(t) {
-  return `
-  <div class="kanban-card"
-       draggable="true"
-       ondragstart="dragTask(event, ${t.id})">
-    <div>${t.title}</div>
-  </div>`;
-}
-
-// ===== DRAG DROP =====
-let draggedTaskId = null;
-
-window.dragTask = function(e, id) {
-  draggedTaskId = id;
-  e.target.classList.add("dragging");
-};
-
-window.allowDrop = function(e) {
-  e.preventDefault();
-};
-
-window.dropTask = function(e, newStatus) {
-  e.preventDefault();
-
-  let tasks = JSON.parse(localStorage.getItem("tasks"));
-
-  tasks = tasks.map(t =>
-    t.id === draggedTaskId ? { ...t, status: newStatus } : t
-  );
-
-  localStorage.setItem("tasks", JSON.stringify(tasks));
-
-  const user = JSON.parse(localStorage.getItem("currentUser"));
-  renderDashboard(user);
-};
-
-// ===== ADMIN =====
-function renderAdmin() {
-  return `
-    <h3>Add Task</h3>
-    <input id="taskInput" placeholder="Task name">
-    <button onclick="addTask()">Add</button>
-  `;
-}
-
-window.addTask = function() {
-  const title = document.getElementById("taskInput").value;
-
-  let tasks = JSON.parse(localStorage.getItem("tasks"));
-
-  tasks.push({
-    id: Date.now(),
-    title,
-    status: "todo"
-  });
-
-  localStorage.setItem("tasks", JSON.stringify(tasks));
-
-  const user = JSON.parse(localStorage.getItem("currentUser"));
-  renderDashboard(user);
-};
-
-// ===== LEADERBOARD =====
-function renderLeaderboard() {
-  const users = JSON.parse(localStorage.getItem("users"));
-
-  users.sort((a, b) => b.xp - a.xp);
-
-  return `
-    <h3>Leaderboard</h3>
-    <ul>
-      ${users.map(u => `<li>${u.name} - ${u.xp} XP</li>`).join("")}
-    </ul>
-  `;
+  // 👉 IMPORTANT: call YOUR ORIGINAL render function
+  if (typeof renderDashboard === "function") {
+    renderDashboard(user);
+  }
 }
 
 // ===== SESSION =====
 function checkSession() {
   const user = JSON.parse(localStorage.getItem("currentUser"));
-  if (user) loadApp(user);
+  if (user) showApp(user);
 }
+
+// ===================== DRAG & DROP (NON-DESTRUCTIVE) =====================
+
+let draggedId = null;
+
+window.dragTask = function (e, id) {
+  draggedId = id;
+  e.target.classList.add("dragging");
+};
+
+window.allowDrop = function (e) {
+  e.preventDefault();
+};
+
+window.dropTask = function (e, status) {
+  e.preventDefault();
+
+  let tasks = JSON.parse(localStorage.getItem("tasks") || "[]");
+
+  tasks = tasks.map(t =>
+    t.id === draggedId ? { ...t, status } : t
+  );
+
+  localStorage.setItem("tasks", JSON.stringify(tasks));
+
+  const user = JSON.parse(localStorage.getItem("currentUser"));
+
+  // re-render using YOUR system
+  if (typeof renderDashboard === "function") {
+    renderDashboard(user);
+  }
+};
 
 // ===== START =====
 (async () => {
