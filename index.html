@@ -1,17 +1,76 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Production App</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ERL Robotics Lab Progress Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <h2>Login</h2>
-  <input id="email" placeholder="Email"><br><br>
-  <input id="password" type="password" placeholder="Password"><br><br>
-  <button id="loginBtn">Login</button>
-  <p id="status"></p>
 
-  <script type="module" src="app.js"></script>
+<!-- ==================== LOGIN SCREEN ==================== -->
+<div id="login-screen">
+  <!-- Sign In Form -->
+  <div class="login-box" id="login-form">
+    <h1>Evolve Robot Lab</h1>
+    <p class="subtitle">Progress Tracker</p>
+    <input type="email" id="login-email" placeholder="Email" autocomplete="off">
+    <input type="password" id="login-password" placeholder="Password">
+    <button class="btn-login" id="btn-login">Sign In</button>
+    <div class="login-error" id="login-error"></div>
+    <div class="login-toggle">Don't have an account? <a id="show-signup">Sign Up</a></div>
+  </div>
+
+  <!-- Sign Up Form -->
+  <div class="login-box hidden" id="signup-form">
+    <h1>Evolve Robot Lab</h1>
+    <p class="subtitle">Create Student Account</p>
+    <input type="text" id="signup-name" placeholder="Full Name" autocomplete="off">
+    <input type="email" id="signup-email" placeholder="Email" autocomplete="off">
+    <select id="signup-spec">
+      <option value="" disabled selected>Specialization</option>
+    </select>
+    <input type="password" id="signup-password" placeholder="Password">
+    <input type="password" id="signup-confirm" placeholder="Confirm Password">
+    <button class="btn-login" id="btn-signup">Create Account</button>
+    <div class="login-error" id="signup-error"></div>
+    <div class="login-success" id="signup-success"></div>
+    <div class="login-toggle">Already have an account? <a id="show-login">Sign In</a></div>
+  </div>
+</div>
+
+<!-- ==================== APP SHELL ==================== -->
+<div id="app-shell" class="hidden">
+  <!-- Top Bar -->
+  <div class="topbar">
+    <div class="brand">Evolve Robot Lab</div>
+    <div class="user-info">
+      <span id="topbar-name"></span>
+      <span class="role-badge" id="topbar-role"></span>
+      <button class="btn-logout" id="btn-logout">Logout</button>
+    </div>
+  </div>
+
+  <!-- Nav Tabs (Admin only) -->
+  <div class="nav-tabs hidden" id="admin-tabs">
+    <button class="active" data-tab="admin-tasks">Tasks</button>
+    <button data-tab="admin-projects">Projects</button>
+    <button data-tab="admin-students">Students</button>
+    <button data-tab="admin-leaderboard">Leaderboard</button>
+    <button data-tab="admin-messages">Messages</button>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main-content" id="main-content"></div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toast-container"></div>
+
+<script type="module" src="app.js"></script>
 </body>
+</html>
 </html>
