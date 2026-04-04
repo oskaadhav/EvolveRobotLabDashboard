@@ -5,7 +5,8 @@ const SPECIALIZATIONS = ["AI", "ROS", "Embedded", "Electronics", "Python", "Ardu
 const STORAGE_KEYS = {
   USERS: "users",
   TASKS: "tasks",
-  CURRENT_USER: "currentUser"
+  CURRENT_USER: "currentUser",
+  MESSAGES: "chatMessages"
 };
 
 let currentUser = null;
@@ -76,6 +77,14 @@ function saveTasks(tasks) {
 function getCurrentTasks() {
   if (!currentUser) return [];
   return getTasks().filter(t => t.assignedTo === currentUser.email);
+}
+
+function getMessages() {
+  return safeParse(STORAGE_KEYS.MESSAGES, []);
+}
+
+function saveMessages(messages) {
+  writeJson(STORAGE_KEYS.MESSAGES, messages);
 }
 
 // ===== INIT =====
@@ -203,15 +212,21 @@ function renderDashboard(user) {
     mainContent.innerHTML = `
       <div class="section-title">Admin Desk</div>
       ${renderAdmin()}
+      <div class="chat-card">${renderChatLayout()}</div>
     `;
     initAdminView();
+    wireChatSubmit();
+    refreshChat();
     return;
   }
 
   mainContent.innerHTML = `
     <div class="section-title">Your Task Board</div>
     ${renderKanban()}
+    <div class="chat-card">${renderChatLayout()}</div>
   `;
+  wireChatSubmit();
+  refreshChat();
 }
 
 function renderKanban() {
@@ -241,9 +256,38 @@ function column(title, list, status) {
 
 function card(task) {
   return `
-    <div class="kanban-card" draggable="true" ondragstart="dragTask(event,${task.id})">
-      <div class="kc-title">${task.title}</div>
-      ${task.description ? `<p class="kc-desc">${task.description}</p>` : ""}
+  <div class="kanban-card" draggable="true" ondragstart="dragTask(event,${task.id})">
+    <div class="kc-title">${task.title}</div>
+    ${task.description ? `<p class="kc-desc">${task.description}</p>` : ""}
+  </div>
+`;
+}
+
+function renderChatLayout() {
+  const messages = getMessages();
+  return `
+    <div class="chat-panel">
+      <div class="chat-panel-head">
+        <div class="chat-panel-title">Lab Chat</div>
+      </div>
+      <div class="chat-thread" id="chat-thread">
+        ${messages.map(messageBubble).join("")}
+      </div>
+      <div class="chat-composer">
+        <textarea id="chat-input" placeholder="Share an update..." rows="2"></textarea>
+        <button type="button" class="btn-primary" id="btn-chat-send">Send</button>
+      </div>
+    </div>
+  `;
+}
+
+function messageBubble(message) {
+  const isMine = currentUser && message.email === currentUser.email;
+  return `
+    <div class="chat-bubble${isMine ? " mine" : ""}">
+      <div class="chat-bubble-author">${message.name}</div>
+      <div class="chat-bubble-text">${message.text}</div>
+      <div class="chat-bubble-time">${new Date(message.timestamp).toLocaleTimeString()}</div>
     </div>
   `;
 }
@@ -273,6 +317,34 @@ function dropTask(event, status) {
   saveTasks(tasks);
   draggedTask = null;
   updateKanbanBoard();
+}
+
+function wireChatSubmit() {
+  const button = document.getElementById("btn-chat-send");
+  const textarea = document.getElementById("chat-input");
+  if (!button || !textarea) return;
+  button.onclick = () => {
+    const text = textarea.value.trim();
+    if (!text || !currentUser) return;
+    const messages = getMessages();
+    messages.push({
+      id: Date.now(),
+      email: currentUser.email,
+      name: currentUser.name,
+      text,
+      timestamp: Date.now()
+    });
+    saveMessages(messages);
+    textarea.value = "";
+    refreshChat();
+  };
+}
+
+function refreshChat() {
+  const thread = document.getElementById("chat-thread");
+  if (!thread) return;
+  thread.innerHTML = getMessages().map(messageBubble).join("");
+  thread.scrollTop = thread.scrollHeight;
 }
 
 window.dragTask = dragTask;

@@ -214,6 +214,81 @@ select.admin-field {
 .admin-field::placeholder {
   color: rgba(255,255,255,.4);
 }
+
+.chat-card {
+  background: rgba(12,12,22,.9);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: var(--radius);
+  margin-top: 1.5rem;
+  padding: 1.2rem;
+  box-shadow: 0 10px 30px rgba(0,0,0,.4);
+}
+.chat-panel {
+  display: flex;
+  flex-direction: column;
+  gap: .8rem;
+}
+.chat-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(255,255,255,.05);
+  padding-bottom: .6rem;
+}
+.chat-panel-title {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.chat-thread {
+  max-height: 260px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: .6rem;
+  padding-right: .3rem;
+}
+.chat-bubble {
+  padding: .7rem .9rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,.05);
+  background: rgba(255,255,255,.02);
+  font-size: .85rem;
+}
+.chat-bubble.mine {
+  align-self: flex-end;
+  background: rgba(124,58,237,.15);
+  border-color: rgba(124,58,237,.3);
+}
+.chat-bubble-author {
+  font-size: .7rem;
+  font-weight: 700;
+  color: var(--accent-h);
+}
+.chat-bubble-text {
+  margin-top: .15rem;
+}
+.chat-bubble-time {
+  font-size: .65rem;
+  color: var(--text-dim);
+  margin-top: .25rem;
+}
+.chat-composer {
+  display: flex;
+  gap: .6rem;
+}
+.chat-composer textarea {
+  flex: 1;
+  resize: none;
+  padding: .7rem .9rem;
+  border-radius: var(--input-radius);
+  border: 1px solid rgba(255,255,255,.08);
+  background: rgba(10,10,18,.8);
+  color: var(--text);
+  font-family: inherit;
+}
+.chat-composer button {
+  align-self: flex-end;
+}
 .login-box select option { background: #16162a; color: var(--text); }
 .login-box .btn-login {
   width: 100%;
