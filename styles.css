@@ -147,50 +147,72 @@ input, select, textarea { font-family: inherit; font-size: .95rem; }
   font-weight: 500;
 }
 .login-box input,
+.login-box input,
 .login-box select,
-.login-box textarea,
-.entry-field {
+.login-box textarea {
   display: block;
   width: 100%;
-  padding: var(--space-sm) 1rem;
-  margin-bottom: var(--space-sm);
-  background: rgba(15,15,25,.75);
-  border: 1px solid rgba(255,255,255,.2);
-  border-radius: calc(var(--input-radius) * 1.1);
+  padding: .75rem 1rem;
+  margin-bottom: .75rem;
+  background: rgba(10,10,18,.6);
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: 10px;
   color: var(--text);
   outline: none;
-  transition: border-color .3s, box-shadow .3s, background .3s, transform .3s;
-  font-size: .95rem;
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.04), 0 12px 25px rgba(0,0,0,.35);
+  transition: all .25s;
+  font-size: .9rem;
 }
-.entry-field {
-  background-image: none;
-}
-.login-box select,
-.admin-panel .entry-field,
-.admin-panel textarea,
-.admin-panel select {
-  margin-bottom: 1.25rem;
-}
-select.entry-field {
+.login-box select {
   -webkit-appearance: none;
   appearance: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%237a7a9e' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right .9rem center;
 }
+.admin-field {
+  display: block;
+  width: 100%;
+  padding: var(--space-sm) 1rem;
+  margin-bottom: 1.25rem;
+  background: rgba(15,15,25,.85);
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: calc(var(--input-radius) * 1.2);
+  color: var(--text);
+  outline: none;
+  transition: border-color .3s, box-shadow .3s, transform .3s;
+  font-size: .95rem;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), 0 12px 28px rgba(0,0,0,.45);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+select.admin-field {
+  -webkit-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%237a7a9e' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right .9rem center;
+}
+.admin-panel .admin-field {
+  margin-bottom: 1.25rem;
+}
 .login-box input:focus,
 .login-box select:focus,
-.entry-field:focus,
 .login-box textarea:focus {
+  border-color: rgba(124,58,237,.5);
+  box-shadow: 0 0 0 3px rgba(124,58,237,.12);
+  background: rgba(10,10,18,.8);
+}
+.admin-field:focus {
   border-color: rgba(124,58,237,.65);
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.4), 0 0 25px rgba(124,58,237,.45);
-  background: rgba(10,10,18,.9);
+  background: rgba(12,12,20,.95);
   transform: translateY(-1px);
 }
-.login-box input::placeholder,
-.entry-field::placeholder {
+.login-box input::placeholder {
   color: rgba(255,255,255,.2);
+}
+.admin-field::placeholder {
+  color: rgba(255,255,255,.4);
 }
 .login-box select option { background: #16162a; color: var(--text); }
 .login-box .btn-login {
