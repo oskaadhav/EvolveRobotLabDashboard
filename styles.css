@@ -154,18 +154,24 @@ input, select, textarea { font-family: inherit; font-size: .95rem; }
   width: 100%;
   padding: var(--space-sm) 1rem;
   margin-bottom: var(--space-sm);
-  background: rgba(10,10,18,.6);
-  border: 1px solid rgba(255,255,255,.06);
-  border-radius: var(--input-radius);
+  background: rgba(15,15,25,.75);
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: calc(var(--input-radius) * 1.1);
   color: var(--text);
   outline: none;
-  transition: all .25s;
-  font-size: .9rem;
+  transition: border-color .3s, box-shadow .3s, background .3s, transform .3s;
+  font-size: .95rem;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.04), 0 12px 25px rgba(0,0,0,.35);
 }
 .entry-field {
   background-image: none;
 }
 .login-box select,
+.admin-panel .entry-field,
+.admin-panel textarea,
+.admin-panel select {
+  margin-bottom: 1.25rem;
+}
 select.entry-field {
   -webkit-appearance: none;
   appearance: none;
@@ -177,9 +183,10 @@ select.entry-field {
 .login-box select:focus,
 .entry-field:focus,
 .login-box textarea:focus {
-  border-color: rgba(124,58,237,.5);
-  box-shadow: 0 0 0 3px rgba(124,58,237,.12);
-  background: rgba(10,10,18,.8);
+  border-color: rgba(124,58,237,.65);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.4), 0 0 25px rgba(124,58,237,.45);
+  background: rgba(10,10,18,.9);
+  transform: translateY(-1px);
 }
 .login-box input::placeholder,
 .entry-field::placeholder {
