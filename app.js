@@ -286,9 +286,9 @@ function renderAdmin() {
     <div class="admin-layout">
       <section class="admin-panel">
         <div class="section-title">Create & assign task</div>
-        <input type="text" id="admin-task-title" placeholder="Task title">
-        <textarea id="admin-task-desc" rows="3" placeholder="Task description"></textarea>
-        <select id="admin-task-student">
+        <input class="entry-field" type="text" id="admin-task-title" placeholder="Task title">
+        <textarea class="entry-field" id="admin-task-desc" rows="3" placeholder="Task description"></textarea>
+        <select class="entry-field" id="admin-task-student">
           <option value="" disabled selected>Select student</option>
         </select>
         <div id="admin-task-feedback" class="admin-feedback"></div>

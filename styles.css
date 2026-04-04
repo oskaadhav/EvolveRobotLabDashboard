@@ -146,45 +146,44 @@ input, select, textarea { font-family: inherit; font-size: .95rem; }
   text-transform: uppercase;
   font-weight: 500;
 }
-.login-box input {
-  display: block; width: 100%;
-  padding: .75rem 1rem;
-  margin-bottom: .75rem;
+.login-box input,
+.login-box select,
+.login-box textarea,
+.entry-field {
+  display: block;
+  width: 100%;
+  padding: var(--space-sm) 1rem;
+  margin-bottom: var(--space-sm);
   background: rgba(10,10,18,.6);
   border: 1px solid rgba(255,255,255,.06);
-  border-radius: 10px;
+  border-radius: var(--input-radius);
   color: var(--text);
   outline: none;
   transition: all .25s;
   font-size: .9rem;
 }
-.login-box input:focus {
-  border-color: rgba(124,58,237,.5);
-  box-shadow: 0 0 0 3px rgba(124,58,237,.12);
-  background: rgba(10,10,18,.8);
+.entry-field {
+  background-image: none;
 }
-.login-box input::placeholder { color: rgba(255,255,255,.2); }
-.login-box select {
-  display: block; width: 100%;
-  padding: .75rem 1rem;
-  margin-bottom: .75rem;
-  background: rgba(10,10,18,.6);
-  border: 1px solid rgba(255,255,255,.06);
-  border-radius: 10px;
-  color: var(--text);
-  outline: none;
-  transition: all .25s;
-  font-size: .9rem;
+.login-box select,
+select.entry-field {
   -webkit-appearance: none;
   appearance: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%237a7a9e' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right .9rem center;
 }
-.login-box select:focus {
+.login-box input:focus,
+.login-box select:focus,
+.entry-field:focus,
+.login-box textarea:focus {
   border-color: rgba(124,58,237,.5);
   box-shadow: 0 0 0 3px rgba(124,58,237,.12);
-  background-color: rgba(10,10,18,.8);
+  background: rgba(10,10,18,.8);
+}
+.login-box input::placeholder,
+.entry-field::placeholder {
+  color: rgba(255,255,255,.2);
 }
 .login-box select option { background: #16162a; color: var(--text); }
 .login-box .btn-login {
