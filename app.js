@@ -222,8 +222,8 @@ function renderDashboard(user) {
 
   mainContent.innerHTML = `
     <div class="section-title">Your Task Board</div>
-    ${renderKanban()}
-    <div class="chat-card">${renderChatLayout()}</div>
+    <div id="kanban-wrapper">${renderKanban()}</div>
+    <div class="chat-card" id="chat-wrapper">${renderChatLayout()}</div>
   `;
   wireChatSubmit();
   refreshChat();
@@ -293,12 +293,10 @@ function messageBubble(message) {
 }
 
 function updateKanbanBoard() {
-  const wrapper = document.getElementById("main-content");
-  if (!wrapper || currentUser?.role === "admin") return;
-  mainContent.innerHTML = `
-    <div class="section-title">Your Task Board</div>
-    ${renderKanban()}
-  `;
+  if (currentUser?.role === "admin") return;
+  const wrapper = document.getElementById("kanban-wrapper");
+  if (!wrapper) return;
+  wrapper.innerHTML = renderKanban();
 }
 
 // ===== DRAG =====
