@@ -90,16 +90,16 @@ function saveMessages(messages) {
 // ===== INIT =====
 async function init() {
   let users = getUsers();
-  if (users.length === 0) {
+  if (!users.some(u => u.email === "admin@erl.com")) {
     const pass = await hashPassword("admin123");
-    users = [{
+    users.push({
       name: "Admin",
       email: "admin@erl.com",
       password: pass,
       role: "admin",
       specialization: "Core",
       xp: 100
-    }];
+    });
     writeJson(STORAGE_KEYS.USERS, users);
   }
 
@@ -148,7 +148,8 @@ btnDeleteAccount.onclick = () => deleteCurrentAccount();
 btnLogin.onclick = async () => {
   const users = getUsers();
   const hashed = await hashPassword(loginPassword.value);
-  const user = users.find(u => u.email === loginEmail.value && u.password === hashed);
+  const email = loginEmail.value.trim().toLowerCase();
+  const user = users.find(u => u.email.toLowerCase() === email && u.password === hashed);
   if (!user) {
     loginError.textContent = "Invalid login";
     return;
@@ -173,7 +174,7 @@ btnSignup.onclick = async () => {
     return;
   }
 
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     signupError.textContent = "Enter a valid email";
     return;
   }
@@ -441,7 +442,9 @@ function renderAdminTaskList() {
           <div class="ati-title">${t.title}</div>
           <div class="ati-meta">${t.description}</div>
           <div class="ati-meta">${t.assignedTo ? getStudentLabel(t.assignedTo) : "Unassigned"}</div>
+          <div class="ati-meta">Status: ${statusLabel(t.status)}</div>
         </div>
+        <button type="button" class="btn-danger" onclick="deleteTask(${t.id})">Delete</button>
       </article>
     `
     )
@@ -471,6 +474,20 @@ function renderStudentList() {
     )
     .join("");
 }
+
+function statusLabel(status) {
+  if (status === "progress") return "In Progress";
+  if (status === "done") return "Completed";
+  return "Not Started";
+}
+
+function deleteTask(id) {
+  if (!confirm("Delete this task?")) return;
+  const tasks = getTasks().filter(t => t.id !== id);
+  saveTasks(tasks);
+  renderAdminTaskList();
+}
+window.deleteTask = deleteTask;
 
 function deleteStudentAccount(email) {
   if (!confirm("Delete this student and their tasks?")) return;
