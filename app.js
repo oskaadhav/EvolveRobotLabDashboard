@@ -1,13 +1,8 @@
-// ===================== ERL CLEAN REBUILD =====================
+// ===================== ERL CLEAN REBUILD — CONVEX BACKEND =====================
 
 // ===== CONSTS =====
+const CONVEX_URL = "https://resolute-pig-999.eu-west-1.convex.cloud";
 const SPECIALIZATIONS = ["AI", "ROS", "Embedded", "Electronics", "Python", "Arduino"];
-const STORAGE_KEYS = {
-  USERS: "users",
-  TASKS: "tasks",
-  CURRENT_USER: "currentUser",
-  MESSAGES: "chatMessages"
-};
 
 let currentUser = null;
 let draggedTask = null;
@@ -31,6 +26,29 @@ const signupSuccess = document.getElementById("signup-success");
 const btnLogout = document.getElementById("btn-logout");
 const btnDeleteAccount = document.getElementById("btn-delete-account");
 
+// ===== CONVEX HTTP HELPERS =====
+async function convexQuery(path, args = {}) {
+  const res = await fetch(`${CONVEX_URL}/api/query`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ path, args, format: "json" }),
+  });
+  const data = await res.json();
+  if (data.status === "error") throw new Error(data.errorMessage);
+  return data.value;
+}
+
+async function convexMutation(path, args = {}) {
+  const res = await fetch(`${CONVEX_URL}/api/mutation`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ path, args, format: "json" }),
+  });
+  const data = await res.json();
+  if (data.status === "error") throw new Error(data.errorMessage);
+  return data.value;
+}
+
 // ===== UTIL =====
 async function hashPassword(password) {
   const msgBuffer = new TextEncoder().encode(password);
@@ -40,76 +58,50 @@ async function hashPassword(password) {
     .join("");
 }
 
-function safeParse(key, fallback = []) {
-  try {
-    return JSON.parse(localStorage.getItem(key)) ?? fallback;
-  } catch {
-    return fallback;
-  }
+// ===== DATA LAYER (Convex) =====
+async function getUsers() {
+  return await convexQuery("users:getAll");
 }
 
-function writeJson(key, value) {
-  localStorage.setItem(key, JSON.stringify(value));
+async function getStudents() {
+  return await convexQuery("users:getStudents");
 }
 
-function getUsers() {
-  return safeParse(STORAGE_KEYS.USERS, []);
+async function getTasks() {
+  return await convexQuery("tasks:getAll");
 }
 
-function getStudents() {
-  return getUsers().filter(u => u.role === "student");
-}
-
-function getTasks() {
-  return safeParse(STORAGE_KEYS.TASKS, []).map(task => ({
-    id: task.id ?? Date.now(),
-    title: task.title ?? "Untitled",
-    description: task.description ?? "",
-    status: task.status ?? "todo",
-    assignedTo: task.assignedTo ?? ""
-  }));
-}
-
-function saveTasks(tasks) {
-  writeJson(STORAGE_KEYS.TASKS, tasks);
-}
-
-function getCurrentTasks() {
+async function getCurrentTasks() {
   if (!currentUser) return [];
-  return getTasks().filter(t => t.assignedTo === currentUser.email);
+  return await convexQuery("tasks:getByAssignee", { email: currentUser.email });
 }
 
-function getMessages() {
-  return safeParse(STORAGE_KEYS.MESSAGES, []);
-}
-
-function saveMessages(messages) {
-  writeJson(STORAGE_KEYS.MESSAGES, messages);
+async function getMessages() {
+  return await convexQuery("messages:getAll");
 }
 
 // ===== INIT =====
 async function init() {
-  let users = getUsers();
-  if (!users.some(u => u.email === "admin@erl.com")) {
+  // Ensure admin account exists
+  const admin = await convexQuery("users:getByEmail", { email: "admin@erl.com" });
+  if (!admin) {
     const pass = await hashPassword("admin123");
-    users.push({
+    await convexMutation("users:create", {
       name: "Admin",
       email: "admin@erl.com",
       password: pass,
       role: "admin",
       specialization: "Core",
-      xp: 100
+      xp: 100,
     });
-    writeJson(STORAGE_KEYS.USERS, users);
   }
 
-  const tasks = getTasks();
+  // Seed default tasks if none exist
+  const tasks = await getTasks();
   if (tasks.length === 0) {
-    saveTasks([
-      { id: 1, title: "Arduino Basics", description: "Brush up on circuits", status: "todo", assignedTo: "" },
-      { id: 2, title: "Line Follower Robot", description: "Calibrate sensors", status: "progress", assignedTo: "" },
-      { id: 3, title: "ROS Intro", description: "Complete tutorials", status: "done", assignedTo: "" }
-    ]);
+    await convexMutation("tasks:create", { title: "Arduino Basics", description: "Brush up on circuits", status: "todo", assignedTo: "" });
+    await convexMutation("tasks:create", { title: "Line Follower Robot", description: "Calibrate sensors", status: "progress", assignedTo: "" });
+    await convexMutation("tasks:create", { title: "ROS Intro", description: "Complete tutorials", status: "done", assignedTo: "" });
   }
 
   if (signupSpec.options.length <= 1) {
@@ -138,7 +130,7 @@ document.getElementById("show-login").onclick = () => {
 
 btnLogout.onclick = () => {
   currentUser = null;
-  localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
+  sessionStorage.removeItem("currentUser");
   location.reload();
 };
 
@@ -146,16 +138,15 @@ btnDeleteAccount.onclick = () => deleteCurrentAccount();
 
 // ===== LOGIN =====
 btnLogin.onclick = async () => {
-  const users = getUsers();
   const hashed = await hashPassword(loginPassword.value);
   const email = loginEmail.value.trim().toLowerCase();
-  const user = users.find(u => u.email.toLowerCase() === email && u.password === hashed);
+  const user = await convexQuery("users:login", { email, password: hashed });
   if (!user) {
     loginError.textContent = "Invalid login";
     return;
   }
   currentUser = user;
-  writeJson(STORAGE_KEYS.CURRENT_USER, user);
+  sessionStorage.setItem("currentUser", JSON.stringify(user));
   renderDashboard(user);
 };
 
@@ -184,15 +175,14 @@ btnSignup.onclick = async () => {
     return;
   }
 
-  const users = getUsers();
-  if (users.some(u => u.email === email)) {
+  const hashed = await hashPassword(pass);
+  const result = await convexMutation("users:create", {
+    name, email, password: hashed, role: "student", specialization: spec, xp: 0,
+  });
+  if (result === null) {
     signupError.textContent = "User exists";
     return;
   }
-
-  const hashed = await hashPassword(pass);
-  users.push({ name, email, password: hashed, role: "student", specialization: spec, xp: 0 });
-  writeJson(STORAGE_KEYS.USERS, users);
   signupSuccess.textContent = "Account created. You can log in now.";
   signupName.value = "";
   signupEmail.value = "";
@@ -202,7 +192,7 @@ btnSignup.onclick = async () => {
 };
 
 // ===== MOUNT =====
-function renderDashboard(user) {
+async function renderDashboard(user) {
   currentUser = user;
   loginScreen.classList.add("hidden");
   appShell.classList.remove("hidden");
@@ -212,26 +202,27 @@ function renderDashboard(user) {
   if (user.role === "admin") {
     mainContent.innerHTML = `
       <div class="section-title">Admin Desk</div>
-      ${renderAdmin()}
-      <div class="chat-card">${renderChatLayout()}</div>
+      ${renderAdminTemplate()}
+      <div class="chat-card">${renderChatTemplate()}</div>
     `;
-    initAdminView();
+    await initAdminView();
     wireChatSubmit();
-    refreshChat();
+    await refreshChat();
     return;
   }
 
+  const kanbanHtml = await renderKanban();
   mainContent.innerHTML = `
     <div class="section-title">Your Task Board</div>
-    <div id="kanban-wrapper">${renderKanban()}</div>
-    <div class="chat-card" id="chat-wrapper">${renderChatLayout()}</div>
+    <div id="kanban-wrapper">${kanbanHtml}</div>
+    <div class="chat-card" id="chat-wrapper">${renderChatTemplate()}</div>
   `;
   wireChatSubmit();
-  refreshChat();
+  await refreshChat();
 }
 
-function renderKanban() {
-  const tasks = getCurrentTasks();
+async function renderKanban() {
+  const tasks = await getCurrentTasks();
   return `
     <div class="kanban">
       ${column("Not Started", tasks.filter(t => t.status === "todo"), "todo")}
@@ -257,23 +248,20 @@ function column(title, list, status) {
 
 function card(task) {
   return `
-  <div class="kanban-card" draggable="true" ondragstart="dragTask(event,${task.id})">
+  <div class="kanban-card" draggable="true" ondragstart="dragTask(event,'${task._id}')">
     <div class="kc-title">${task.title}</div>
     ${task.description ? `<p class="kc-desc">${task.description}</p>` : ""}
   </div>
 `;
 }
 
-function renderChatLayout() {
-  const messages = getMessages();
+function renderChatTemplate() {
   return `
     <div class="chat-panel">
       <div class="chat-panel-head">
         <div class="chat-panel-title">Lab Chat</div>
       </div>
-      <div class="chat-thread" id="chat-thread">
-        ${messages.map(messageBubble).join("")}
-      </div>
+      <div class="chat-thread" id="chat-thread"></div>
       <div class="chat-composer">
         <textarea id="chat-input" placeholder="Share an update..." rows="2"></textarea>
         <button type="button" class="btn-primary" id="btn-chat-send">Send</button>
@@ -293,11 +281,11 @@ function messageBubble(message) {
   `;
 }
 
-function updateKanbanBoard() {
+async function updateKanbanBoard() {
   if (currentUser?.role === "admin") return;
   const wrapper = document.getElementById("kanban-wrapper");
   if (!wrapper) return;
-  wrapper.innerHTML = renderKanban();
+  wrapper.innerHTML = await renderKanban();
 }
 
 // ===== DRAG =====
@@ -309,40 +297,37 @@ function allowDrop(event) {
   event.preventDefault();
 }
 
-function dropTask(event, status) {
+async function dropTask(event, status) {
   event.preventDefault();
   if (draggedTask === null) return;
-  const tasks = getTasks().map(t => (t.id === draggedTask ? { ...t, status } : t));
-  saveTasks(tasks);
+  await convexMutation("tasks:updateStatus", { id: draggedTask, status });
   draggedTask = null;
-  updateKanbanBoard();
+  await updateKanbanBoard();
 }
 
 function wireChatSubmit() {
   const button = document.getElementById("btn-chat-send");
   const textarea = document.getElementById("chat-input");
   if (!button || !textarea) return;
-  button.onclick = () => {
+  button.onclick = async () => {
     const text = textarea.value.trim();
     if (!text || !currentUser) return;
-    const messages = getMessages();
-    messages.push({
-      id: Date.now(),
+    await convexMutation("messages:send", {
       email: currentUser.email,
       name: currentUser.name,
       text,
-      timestamp: Date.now()
+      timestamp: Date.now(),
     });
-    saveMessages(messages);
     textarea.value = "";
-    refreshChat();
+    await refreshChat();
   };
 }
 
-function refreshChat() {
+async function refreshChat() {
   const thread = document.getElementById("chat-thread");
   if (!thread) return;
-  thread.innerHTML = getMessages().map(messageBubble).join("");
+  const messages = await getMessages();
+  thread.innerHTML = messages.map(messageBubble).join("");
   thread.scrollTop = thread.scrollHeight;
 }
 
@@ -352,7 +337,7 @@ window.dropTask = dropTask;
 window.deleteStudentAccount = deleteStudentAccount;
 
 // ===== ADMIN VIEW =====
-function renderAdmin() {
+function renderAdminTemplate() {
   return `
     <div class="admin-layout">
       <section class="admin-panel">
@@ -377,24 +362,24 @@ function renderAdmin() {
   `;
 }
 
-function initAdminView() {
-  refreshAdminAssigneeOptions();
-  renderAdminTaskList();
-  renderStudentList();
+async function initAdminView() {
+  await refreshAdminAssigneeOptions();
+  await renderAdminTaskList();
+  await renderStudentList();
   document.getElementById("admin-task-submit").onclick = handleAdminTask;
 }
 
-function refreshAdminAssigneeOptions() {
+async function refreshAdminAssigneeOptions() {
   const select = document.getElementById("admin-task-student");
   if (!select) return;
-  const students = getStudents();
+  const students = await getStudents();
   select.innerHTML =
     '<option value="" disabled selected>Select student</option>' +
     students.map(s => `<option value="${s.email}">${s.name} (${s.specialization})</option>`).join("");
   select.disabled = students.length === 0;
 }
 
-function handleAdminTask() {
+async function handleAdminTask() {
   const titleInput = document.getElementById("admin-task-title");
   const descInput = document.getElementById("admin-task-desc");
   const studentSelect = document.getElementById("admin-task-student");
@@ -410,26 +395,24 @@ function handleAdminTask() {
     return;
   }
 
-  const tasks = getTasks();
-  tasks.push({
-    id: Date.now(),
+  await convexMutation("tasks:create", {
     title,
     description,
     status: "todo",
-    assignedTo: assignee
+    assignedTo: assignee,
   });
-  saveTasks(tasks);
   if (feedback) feedback.textContent = "Task created.";
   titleInput.value = "";
   descInput.value = "";
   studentSelect.value = "";
-  renderAdminTaskList();
+  await renderAdminTaskList();
 }
 
-function renderAdminTaskList() {
+async function renderAdminTaskList() {
   const list = document.getElementById("admin-task-list");
   if (!list) return;
-  const tasks = getTasks();
+  const tasks = await getTasks();
+  const students = await getStudents();
   if (tasks.length === 0) {
     list.innerHTML = '<p class="section-subtitle">No tasks yet.</p>';
     return;
@@ -441,20 +424,20 @@ function renderAdminTaskList() {
         <div class="ati-info">
           <div class="ati-title">${t.title}</div>
           <div class="ati-meta">${t.description}</div>
-          <div class="ati-meta">${t.assignedTo ? getStudentLabel(t.assignedTo) : "Unassigned"}</div>
+          <div class="ati-meta">${t.assignedTo ? getStudentLabel(t.assignedTo, students) : "Unassigned"}</div>
           <div class="ati-meta">Status: ${statusLabel(t.status)}</div>
         </div>
-        <button type="button" class="btn-danger" onclick="deleteTask(${t.id})">Delete</button>
+        <button type="button" class="btn-danger" onclick="deleteTask('${t._id}')">Delete</button>
       </article>
     `
     )
     .join("");
 }
 
-function renderStudentList() {
+async function renderStudentList() {
   const container = document.getElementById("admin-student-list");
   if (!container) return;
-  const students = getStudents();
+  const students = await getStudents();
   if (students.length === 0) {
     container.innerHTML = '<p class="section-subtitle">No students yet.</p>';
     return;
@@ -481,47 +464,46 @@ function statusLabel(status) {
   return "Not Started";
 }
 
-function deleteTask(id) {
-  if (!confirm("Delete this task?")) return;
-  const tasks = getTasks().filter(t => t.id !== id);
-  saveTasks(tasks);
-  renderAdminTaskList();
-}
-window.deleteTask = deleteTask;
-
-function deleteStudentAccount(email) {
-  if (!confirm("Delete this student and their tasks?")) return;
-  const users = getUsers().filter(u => u.email !== email);
-  writeJson(STORAGE_KEYS.USERS, users);
-  const tasks = getTasks().filter(t => t.assignedTo !== email);
-  saveTasks(tasks);
-  renderStudentList();
-  refreshAdminAssigneeOptions();
-}
-
-function getStudentLabel(email) {
-  const student = getStudents().find(s => s.email === email);
+function getStudentLabel(email, students) {
+  const student = students.find(s => s.email === email);
   return student ? `${student.name} (${student.specialization})` : email;
 }
 
-function deleteCurrentAccount() {
+async function deleteTask(id) {
+  if (!confirm("Delete this task?")) return;
+  await convexMutation("tasks:remove", { id });
+  await renderAdminTaskList();
+}
+window.deleteTask = deleteTask;
+
+async function deleteStudentAccount(email) {
+  if (!confirm("Delete this student and their tasks?")) return;
+  await convexMutation("users:remove", { email });
+  await convexMutation("tasks:removeByAssignee", { email });
+  await renderStudentList();
+  await refreshAdminAssigneeOptions();
+}
+
+async function deleteCurrentAccount() {
   if (!currentUser) return;
   if (!confirm("Delete your account? This removes all your work.")) return;
-  const users = getUsers().filter(u => u.email !== currentUser.email);
-  writeJson(STORAGE_KEYS.USERS, users);
-  const tasks = getTasks().filter(t => t.assignedTo !== currentUser.email);
-  saveTasks(tasks);
-  localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
+  await convexMutation("users:remove", { email: currentUser.email });
+  await convexMutation("tasks:removeByAssignee", { email: currentUser.email });
+  sessionStorage.removeItem("currentUser");
   currentUser = null;
   location.reload();
 }
 
 // ===== SESSION =====
 function checkSession() {
-  const user = safeParse(STORAGE_KEYS.CURRENT_USER, null);
-  if (user) {
-    currentUser = user;
-    renderDashboard(user);
+  try {
+    const user = JSON.parse(sessionStorage.getItem("currentUser"));
+    if (user) {
+      currentUser = user;
+      renderDashboard(user);
+    }
+  } catch {
+    // no session
   }
 }
 
